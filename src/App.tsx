@@ -12,6 +12,9 @@ import MatchDetailPage from './pages/MatchDetailPage'
 import MatchesPage from './pages/MatchesPage'
 import PlayersPage from './pages/PlayersPage'
 import PredictionsPage from './pages/PredictionsPage'
+import CookiesPolicyPage from './pages/CookiesPolicyPage'
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage'
+import TermsOfUsePage from './pages/TermsOfUsePage'
 import TeamDetailPage from './pages/TeamDetailPage'
 import TeamsPage from './pages/TeamsPage'
 
@@ -33,6 +36,9 @@ function AppContent() {
         <Route path="predictions" element={<PredictionsPage />} />
         <Route path="ai-predictions" element={<AiPredictionsPage />} />
         <Route path="players" element={<PlayersPage />} />
+        <Route path="privacy" element={<PrivacyPolicyPage />} />
+        <Route path="terms" element={<TermsOfUsePage />} />
+        <Route path="cookies" element={<CookiesPolicyPage />} />
       </Route>
     </Routes>
   )

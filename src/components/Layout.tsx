@@ -88,6 +88,24 @@ export default function Layout() {
               Emmyekwe
             </a>
           </p>
+          <span className="hidden text-gray-600 sm:inline" aria-hidden="true">
+            ·
+          </span>
+          <Link to="/privacy" className="text-gray-400 hover:text-wc-green">
+            Privacy Policy
+          </Link>
+          <span className="hidden text-gray-600 sm:inline" aria-hidden="true">
+            ·
+          </span>
+          <Link to="/terms" className="text-gray-400 hover:text-wc-green">
+            Terms of Use
+          </Link>
+          <span className="hidden text-gray-600 sm:inline" aria-hidden="true">
+            ·
+          </span>
+          <Link to="/cookies" className="text-gray-400 hover:text-wc-green">
+            Cookies Policy
+          </Link>
         </div>
       </footer>
     </div>
