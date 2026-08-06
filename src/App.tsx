@@ -22,7 +22,14 @@ function AppContent() {
   const { loading, error, refetch } = useWorldCup()
 
   if (loading) return <LoadingSpinner />
-  if (error) return <ErrorMessage message={error} onRetry={refetch} />
+  if (error) {
+    return (
+      <ErrorMessage
+        message={`${error}. The data source may be temporarily unavailable — try again in a moment.`}
+        onRetry={refetch}
+      />
+    )
+  }
 
   return (
     <Routes>

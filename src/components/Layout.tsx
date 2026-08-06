@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import siteLogo from '../assets/logos.png'
+import { useWorldCup } from '../hooks/useWorldCup'
+import StaleDataBanner from './StaleDataBanner'
 
 const GlobalBackground = lazy(() => import('./three/GlobalBackground'))
 
@@ -15,6 +17,8 @@ const navItems = [
 ]
 
 export default function Layout() {
+  const { dataSource, cacheAge, refetch, refreshing } = useWorldCup()
+
   return (
     <div className="relative flex min-h-screen flex-col">
       <Suspense fallback={null}>
@@ -58,6 +62,13 @@ export default function Layout() {
       </header>
 
       <main className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6">
+        {dataSource === 'cached' && cacheAge != null && (
+          <StaleDataBanner
+            cacheAge={cacheAge}
+            onRetry={refetch}
+            refreshing={refreshing}
+          />
+        )}
         <Outlet />
       </main>
 

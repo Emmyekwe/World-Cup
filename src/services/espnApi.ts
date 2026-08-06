@@ -32,22 +32,37 @@ interface EspnScoreboardResponse {
   events: EspnEvent[]
 }
 
-const ESPN_BASE = import.meta.env.DEV
-  ? '/espn/apis/site/v2/sports/soccer/fifa.world'
-  : 'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world'
+const ESPN_ORIGIN =
+  'https://site.api.espn.com/apis/site/v2/sports/soccer/fifa.world'
+
+const ESPN_BASES = import.meta.env.DEV
+  ? ['/espn/apis/site/v2/sports/soccer/fifa.world', ESPN_ORIGIN]
+  : [ESPN_ORIGIN]
 
 export async function fetchEspnWorldCupEvents(): Promise<EspnEvent[]> {
-  const response = await fetch(
-    `${ESPN_BASE}/scoreboard?dates=20260611-20260719&limit=200`,
-  )
-  if (!response.ok) {
-    throw new Error(`ESPN API error: ${response.status}`)
+  let lastError: Error | null = null
+
+  for (const base of ESPN_BASES) {
+    try {
+      const response = await fetch(
+        `${base}/scoreboard?dates=20260611-20260719&limit=200`,
+        { signal: AbortSignal.timeout(20_000) },
+      )
+      if (!response.ok) {
+        lastError = new Error(`ESPN API error: ${response.status}`)
+        continue
+      }
+      const data = (await response.json()) as EspnScoreboardResponse
+      return (data.events ?? []).filter(
+        (event): event is EspnEvent =>
+          event != null && typeof event === 'object' && Boolean(event.id),
+      )
+    } catch (err) {
+      lastError = err instanceof Error ? err : new Error('ESPN request failed')
+    }
   }
-  const data = (await response.json()) as EspnScoreboardResponse
-  return (data.events ?? []).filter(
-    (event): event is EspnEvent =>
-      event != null && typeof event === 'object' && Boolean(event.id),
-  )
+
+  throw lastError ?? new Error('ESPN API unreachable')
 }
 
 export function getEspnEventOdds(event: EspnEvent): EspnOdds | null {

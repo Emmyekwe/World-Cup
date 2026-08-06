@@ -11,17 +11,51 @@ export function parseScorers(raw: string | null | undefined): GoalEvent[] {
   if (!raw || raw === 'null' || raw.trim() === '') return []
 
   const events: GoalEvent[] = []
-  const pattern = /([^",{}]+?)\s+(\d+)'/g
+  const pattern =
+    /([^(,{}]+?)(?:\s*\((?:assist:\s*)?([^)]+)\))?\s+(\d+)'/gi
   let match: RegExpExecArray | null
 
   while ((match = pattern.exec(raw)) !== null) {
+    const player = match[1].trim()
+    const assist = match[2]?.trim()
+    if (!player) continue
+
     events.push({
-      player: match[1].trim(),
-      minute: parseInt(match[2], 10),
+      player,
+      minute: parseInt(match[3], 10),
+      assist: assist || undefined,
     })
   }
 
   return events
+}
+
+function upsertPlayer(
+  playerMap: Map<string, PlayerStats>,
+  teamId: string,
+  playerName: string,
+  team: Team | undefined,
+  update: (player: PlayerStats) => void,
+) {
+  const key = `${teamId}:${playerName.toLowerCase()}`
+  const existing = playerMap.get(key)
+
+  if (existing) {
+    update(existing)
+    return
+  }
+
+  const player: PlayerStats = {
+    name: playerName,
+    goals: 0,
+    assists: 0,
+    teamId,
+    teamName: team?.name_en ?? 'Unknown',
+    teamFlag: team?.flag ?? '',
+    matches: 1,
+  }
+  update(player)
+  playerMap.set(key, player)
 }
 
 export function isFinished(game: Game): boolean {
@@ -60,37 +94,52 @@ export function buildPlayerStats(
   for (const game of games) {
     if (!isFinished(game)) continue
 
-    const sides: { scorers: string; teamId: string }[] = [
-      { scorers: game.home_scorers, teamId: game.home_team_id },
-      { scorers: game.away_scorers, teamId: game.away_team_id },
+    const sides: {
+      scorers: string
+      assists?: string
+      teamId: string
+    }[] = [
+      {
+        scorers: game.home_scorers,
+        assists: game.home_assists,
+        teamId: game.home_team_id,
+      },
+      {
+        scorers: game.away_scorers,
+        assists: game.away_assists,
+        teamId: game.away_team_id,
+      },
     ]
 
-    for (const { scorers, teamId } of sides) {
+    for (const { scorers, assists, teamId } of sides) {
       if (teamId === '0') continue
       const team = teamsMap.get(teamId)
       const goals = parseScorers(scorers)
+      const assistOnly = parseScorers(assists)
 
       for (const goal of goals) {
-        const key = `${teamId}:${goal.player.toLowerCase()}`
-        const existing = playerMap.get(key)
+        upsertPlayer(playerMap, teamId, goal.player, team, (player) => {
+          player.goals += 1
+        })
 
-        if (existing) {
-          existing.goals += 1
-        } else {
-          playerMap.set(key, {
-            name: goal.player,
-            goals: 1,
-            teamId,
-            teamName: team?.name_en ?? 'Unknown',
-            teamFlag: team?.flag ?? '',
-            matches: 1,
+        if (goal.assist) {
+          upsertPlayer(playerMap, teamId, goal.assist, team, (player) => {
+            player.assists += 1
           })
         }
+      }
+
+      for (const assist of assistOnly) {
+        upsertPlayer(playerMap, teamId, assist.player, team, (player) => {
+          player.assists += 1
+        })
       }
     }
   }
 
-  return [...playerMap.values()].sort((a, b) => b.goals - a.goals)
+  return [...playerMap.values()]
+    .filter((player) => player.goals > 0 || player.assists > 0)
+    .sort((a, b) => b.goals - a.goals || b.assists - a.assists)
 }
 
 export function buildTeamStats(

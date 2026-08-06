@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { fetchGames, fetchGroups, fetchStadiums, fetchTeams } from '../services/api'
+import { fetchTournamentData } from '../services/api'
+import type { TournamentDataSource } from '../services/api'
+import { loadTournamentCache } from '../utils/apiCache'
 import type { Game, Group, Stadium, Team } from '../types/worldcup'
 import {
   buildPlayerStats,
@@ -18,6 +20,9 @@ interface WorldCupContextValue {
   teamsMap: Map<string, Team>
   loading: boolean
   error: string | null
+  dataSource: TournamentDataSource
+  cacheAge: number | null
+  refreshing: boolean
   refetch: () => void
 }
 
@@ -29,31 +34,72 @@ export function WorldCupProvider({ children }: { children: ReactNode }) {
   const [games, setGames] = useState<Game[]>([])
   const [stadiums, setStadiums] = useState<Stadium[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [dataSource, setDataSource] = useState<TournamentDataSource>('live')
+  const [cacheAge, setCacheAge] = useState<number | null>(null)
 
-  const loadData = async () => {
-    setLoading(true)
-    setError(null)
+  const applyData = (
+    teams: Team[],
+    groups: Group[],
+    games: Game[],
+    stadiums: Stadium[],
+    source: TournamentDataSource,
+    savedAt?: number,
+  ) => {
+    setTeams(teams)
+    setGroups(groups)
+    setGames(games)
+    setStadiums(stadiums)
+    setDataSource(source)
+    setCacheAge(savedAt ?? null)
+  }
+
+  const loadData = async (background = false) => {
+    if (background) {
+      setRefreshing(true)
+    } else {
+      setLoading(true)
+      setError(null)
+    }
+
     try {
-      const [teamsData, groupsData, gamesData, stadiumsData] = await Promise.all([
-        fetchTeams(),
-        fetchGroups(),
-        fetchGames(),
-        fetchStadiums(),
-      ])
-      setTeams(teamsData)
-      setGroups(groupsData)
-      setGames(gamesData)
-      setStadiums(stadiumsData)
+      const result = await fetchTournamentData()
+      applyData(
+        result.teams,
+        result.groups,
+        result.games,
+        result.stadiums,
+        result.source,
+        result.cacheAge,
+      )
+      setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load data')
+      if (!background) {
+        setError(err instanceof Error ? err.message : 'Failed to load data')
+      }
     } finally {
-      setLoading(false)
+      if (background) setRefreshing(false)
+      else setLoading(false)
     }
   }
 
   useEffect(() => {
-    loadData()
+    const cached = loadTournamentCache()
+    if (cached) {
+      applyData(
+        cached.teams,
+        cached.groups,
+        cached.games,
+        cached.stadiums,
+        'cached',
+        cached.savedAt,
+      )
+      setLoading(false)
+      void loadData(true)
+      return
+    }
+    void loadData()
   }, [])
 
   const teamsMap = useMemo(
@@ -83,7 +129,10 @@ export function WorldCupProvider({ children }: { children: ReactNode }) {
         teamsMap,
         loading,
         error,
-        refetch: loadData,
+        dataSource,
+        cacheAge,
+        refreshing,
+        refetch: () => loadData(),
       }}
     >
       {children}

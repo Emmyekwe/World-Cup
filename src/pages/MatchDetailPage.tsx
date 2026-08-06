@@ -120,7 +120,13 @@ export default function MatchDetailPage() {
                     {homeScorers.map((g) => (
                       <li key={`${g.player}-${g.minute}`} className="flex items-center text-white">
                         <GoalMarkerIcon />
-                        {g.player}{' '}
+                        {g.player}
+                        {g.assist && (
+                          <span className="text-gray-400">
+                            {' '}
+                            (assist: {g.assist})
+                          </span>
+                        )}{' '}
                         <span className="text-gray-400">{g.minute}&apos;</span>
                       </li>
                     ))}
@@ -136,7 +142,13 @@ export default function MatchDetailPage() {
                     {awayScorers.map((g) => (
                       <li key={`${g.player}-${g.minute}`} className="flex items-center text-white">
                         <GoalMarkerIcon />
-                        {g.player}{' '}
+                        {g.player}
+                        {g.assist && (
+                          <span className="text-gray-400">
+                            {' '}
+                            (assist: {g.assist})
+                          </span>
+                        )}{' '}
                         <span className="text-gray-400">{g.minute}&apos;</span>
                       </li>
                     ))}

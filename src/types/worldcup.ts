@@ -36,6 +36,8 @@ export interface Game {
   away_score: string
   home_scorers: string
   away_scorers: string
+  home_assists?: string
+  away_assists?: string
   group: string
   matchday: string
   local_date: string
@@ -67,11 +69,13 @@ export interface Stadium {
 export interface GoalEvent {
   player: string
   minute: number
+  assist?: string
 }
 
 export interface PlayerStats {
   name: string
   goals: number
+  assists: number
   teamId: string
   teamName: string
   teamFlag: string
